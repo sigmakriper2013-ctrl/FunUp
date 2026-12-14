@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>RubUp Demo Mini App</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --bg: #0d1017;
+      --card: #161b26;
+      --card-2: #1e2534;
+      --accent: #6c5ce7;
+      --accent-glow: rgba(108, 92, 231, 0.45);
+      --green: #00e676;
+      --red: #ff5252;
+      --gold: #ffd54f;
+      --text: #f5f7fa;
+      --muted: #8b95a5;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      padding: 14px;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .header {
+      background: var(--card);
+      border-radius: 16px;
+      padding: 12px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .user-info {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .user-name {
+      font-weight: 700;
+      font-size: 15px;
+    }
+
+    .badge {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .balance-box {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--card-2);
+      padding: 8px 12px;
+      border-radius: 12px;
+      font-weight: 700;
+      color: var(--gold);
+      font-size: 15px;
+    }
+
+    .bonus-btn {
+      background: linear-gradient(135deg, #00c853, #00e676);
+      color: #06210f;
+      border: none;
+      border-radius: 10px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      background: var(--card);
+      padding: 6px;
+      border-radius: 14px;
+    }
+
+    .tab {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      padding: 10px;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .tab.active {
+      background: var(--accent);
+      color: #fff;
+      box-shadow: 0 4px 14px var(--accent-glow);
+    }
+
+    .card {
+      background: var(--card);
+      border-radius: 18px;
+      padding: 16px;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* CRASH SCREEN */
+    .crash-screen {
+      height: 180px;
+      border-radius: 14px;
+      background: radial-gradient(circle at center, #1d2438 0%, #10141f 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+      border: 1px solid rgba(108, 92, 231, 0.25);
+    }
+
+    .multiplier {
+      font-size: 46px;
+      font-weight: 900;
+      letter-spacing: -1px;
+      transition: color 0.15s;
+    }
+
+    .multiplier.running { color: var(--green); }
+    .multiplier.crashed { color: var(--red); }
+
+    .crash-status {
+      font-size: 13px;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    .rocket {
+      font-size: 28px;
+      margin-bottom: 6px;
+      transition: transform 0.2s;
+    }
+
+    .history {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+    }
+
+    .hist-pill {
+      padding: 4px 9px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      background: var(--card-2);
+      white-space: nowrap;
+    }
+
+    .hist-high { color: var(--green); }
+    .hist-low { color: var(--red); }
+
+    /* CONTROLS */
+    .bet-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .bet-input {
+      flex: 1;
+      background: var(--card-2);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 12px;
+      padding: 12px;
+      color: #fff;
+      font-size: 16px;
+      font-weight: 700;
+      outline: none;
+    }
+
+    .quick-btn {
+      background: var(--card-2);
+      border: none;
+      color: var(--text);
+      padding: 12px 14px;
+      border-radius: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .main-btn {
+      width: 100%;
+      padding: 15px;
+      border-radius: 14px;
+      border: none;
+      font-size: 16px;
+      font-weight: 800;
+      cursor: pointer;
+      color: #fff;
+      background: linear-gradient(135deg, #6c5ce7, #8e7dff);
+      box-shadow: 0 6px 20px var(--accent-glow);
+      transition: transform 0.1s;
+    }
+
+    .main-btn:active {
+      transform: scale(0.98);
+    }
+
+    .main-btn.cashout {
+      background: linear-gradient(135deg, #00b248, #00e676);
+      color: #052210;
+      box-shadow: 0 6px 20px rgba(0, 230, 118, 0.35);
+    }
+
+    /* DICE SCREEN */
+    .dice-stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .stat-box {
+      background: var(--card-2);
+      padding: 12px;
+      border-radius: 12px;
+      text-align: center;
+    }
+
+    .stat-label {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .stat-val {
+      font-size: 20px;
+      font-weight: 800;
+      margin-top: 4px;
+      color: var(--gold);
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      height: 6px;
+    }
+
+    .dice-result {
+      text-align: center;
+      font-size: 15px;
+      font-weight: 700;
+      min-height: 22px;
+    }
+
+    .disclaimer {
+      text-align: center;
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: auto;
+      padding-top: 8px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <div class="user-info">
+      <div class="user-name" id="userName">Игрок</div>
+      <div class="badge">Демо-режим • Виртуальные монеты</div>
+    </div>
+    <div class="balance-box">
+      <span>🪙 <span id="balance">1000</span></span>
+      <button class="bonus-btn" onclick="claimBonus()">+500</button>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" id="tabCrash" onclick="switchTab('crash')">🚀 Краш</button>
+    <button class="tab" id="tabDice" onclick="switchTab('dice')">🎲 Шанс</button>
+  </div>
+
+  <!-- GAME 1: CRASH -->
+  <div class="card" id="gameCrash">
+    <div class="history" id="crashHistory"></div>
+
+    <div class="crash-screen">
+      <div class="rocket" id="rocketIcon">🚀</div>
+      <div class="multiplier" id="multiplier">1.00x</div>
+      <div class="crash-status" id="crashStatus">Сделайте ставку и запустите раунд</div>
+    </div>
+
+    <div class="bet-row">
+      <input type="number" id="crashBet" class="bet-input" value="100" min="10" />
+      <button class="quick-btn" onclick="adjustBet('crashBet', 0.5)">½</button>
+      <button class="quick-btn" onclick="adjustBet('crashBet', 2)">2x</button>
+    </div>
+
+    <button class="main-btn" id="crashBtn" onclick="handleCrashAction()">Ставка и взлёт</button>
+  </div>
+
+  <!-- GAME 2: DICE -->
+  <div class="card hidden" id="gameDice">
+    <div class="dice-stats">
+      <div class="stat-box">
+        <div class="stat-label">Шанс победы</div>
+        <div class="stat-val"><span id="chanceVal">50</span>%</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Коэффициент</div>
+        <div class="stat-val"><span id="diceMult">1.96</span>x</div>
+      </div>
+    </div>
+
+    <input type="range" id="chanceSlider" min="5" max="90" value="50" oninput="updateDiceCalc()" />
+
+    <div class="dice-result" id="diceResult">Выберите шанс и нажмите «Бросить»</div>
+
+    <div class="bet-row">
+      <input type="number" id="diceBet" class="bet-input" value="100" min="10" />
+      <button class="quick-btn" onclick="adjustBet('diceBet', 0.5)">½</button>
+      <button class="quick-btn" onclick="adjustBet('diceBet', 2)">2x</button>
+    </div>
+
+    <button class="main-btn" onclick="playDice()">Бросить кубик (0–100)</button>
+  </div>
+
+  <div class="disclaimer">
+    Только виртуальные очки для развлечения. Покупка и вывод реальных средств отсутствуют.
+  </div>
+
+  <script>
+    const tg = window.Telegram?.WebApp;
+    if (tg) {
+      tg.ready();
+      tg.expand();
+      const user = tg.initDataUnsafe?.user;
+      if (user?.first_name) {
+        document.getElementById('userName').textContent = user.first_name;
+      }
+    }
+
+    let balance = Number(localStorage.getItem('demo_balance')) || 1000;
+    let historyList = [1.42, 3.18, 1.09, 5.60, 2.04];
+
+    function updateBalance(newVal) {
+      balance = Math.max(0, Math.round(newVal));
+      localStorage.setItem('demo_balance', balance);
+      document.getElementById('balance').textContent = balance;
+    }
+
+    function claimBonus() {
+      updateBalance(balance + 500);
+      tg?.HapticFeedback?.notificationOccurred('success');
+    }
+
+    function adjustBet(inputId, factor) {
+      const el = document.getElementById(inputId);
+      let val = Math.max(10, Math.floor(Number(el.value || 10) * factor));
+      if (val > balance && balance >= 10) val = balance;
+      el.value = val;
+    }
+
+    function switchTab(tab) {
+      document.getElementById('tabCrash').classList.toggle('active', tab === 'crash');
+      document.getElementById('tabDice').classList.toggle('active', tab === 'dice');
+      document.getElementById('gameCrash').classList.toggle('hidden', tab !== 'crash');
+      document.getElementById('gameDice').classList.toggle('hidden', tab !== 'dice');
+    }
+
+    function renderHistory() {
+      const box = document.getElementById('crashHistory');
+      box.innerHTML = historyList.map(v =>
+        `<span class="hist-pill ${v >= 2 ? 'hist-high' : 'hist-low'}">${v.toFixed(2)}x</span>`
+      ).join('');
+    }
+
+    // --- CRASH LOGIC ---
+    let crashRunning = false;
+    let currentMult = 1.00;
+    let crashPoint = 1.00;
+    let currentBet = 0;
+    let crashTimer = null;
+
+    function handleCrashAction() {
+      if (!crashRunning) {
+        startCrash();
+      } else {
+        cashoutCrash();
+      }
+    }
+
+    function startCrash() {
+      const bet = Number(document.getElementById('crashBet').value);
+      if (bet < 10 || bet > balance) {
+        document.getElementById('crashStatus').textContent = 'Недостаточно монет или ставка меньше 10';
+        return;
+      }
+
+      updateBalance(balance - bet);
+      currentBet = bet;
+      currentMult = 1.00;
+      crashRunning = true;
+
+      // Генерация точки краша
+      const r = Math.random();
+      crashPoint = r < 0.08 ? 1.00 : Number((0.97 / (1 - r)).toFixed(2));
+      if (crashPoint > 25) crashPoint = 25.00;
+
+      const multEl = document.getElementById('multiplier');
+      const btn = document.getElementById('crashBtn');
+      const status = document.getElementById('crashStatus');
+
+      multEl.className = 'multiplier running';
+      btn.className = 'main-btn cashout';
+      status.textContent = 'Ракета летит! Успейте забрать выигрыш';
+
+      crashTimer = setInterval(() => {
+        currentMult = Number((currentMult + 0.02 + currentMult * 0.012).toFixed(2));
+        multEl.textContent = currentMult.toFixed(2) + 'x';
+        btn.textContent = `Забрать ${Math.round(currentBet * currentMult)} 🪙`;
+
+        if (currentMult >= crashPoint) {
+          endCrash(false);
+        }
+      }, 80);
+    }
+
+    function cashoutCrash() {
+      if (!crashRunning) return;
+      const win = Math.round(currentBet * currentMult);
+      updateBalance(balance + win);
+      tg?.HapticFeedback?.notificationOccurred('success');
+      endCrash(true, win);
+    }
+
+    function endCrash(won, winAmount = 0) {
+      clearInterval(crashTimer);
+      crashRunning = false;
+
+      const multEl = document.getElementById('multiplier');
+      const btn = document.getElementById('crashBtn');
+      const status = document.getElementById('crashStatus');
+
+      if (won) {
+        status.textContent = `Вы забрали +${winAmount} 🪙 (краш был бы на ${crashPoint.toFixed(2)}x)`;
+      } else {
+        multEl.textContent = crashPoint.toFixed(2) + 'x';
+        multEl.className = 'multiplier crashed';
+        status.textContent = `Бум! Ракета взорвалась на ${crashPoint.toFixed(2)}x`;
+        tg?.HapticFeedback?.notificationOccurred('error');
+      }
+
+      historyList.unshift(crashPoint);
+      if (historyList.length > 8) historyList.pop();
+      renderHistory();
+
+      btn.className = 'main-btn';
+      btn.textContent = 'Ставка и взлёт';
+    }
+
+    // --- DICE LOGIC ---
+    function updateDiceCalc() {
+      const chance = Number(document.getElementById('chanceSlider').value);
+      const mult = (98 / chance).toFixed(2);
+      document.getElementById('chanceVal').textContent = chance;
+      document.getElementById('diceMult').textContent = mult;
+    }
+
+    function playDice() {
+      const bet = Number(document.getElementById('diceBet').value);
+      const chance = Number(document.getElementById('chanceSlider').value);
+      const mult = Number((98 / chance).toFixed(2));
+      const resEl = document.getElementById('diceResult');
+
+      if (bet < 10 || bet > balance) {
+        resEl.style.color = 'var(--red)';
+        resEl.textContent = 'Проверьте сумму ставки!';
+        return;
+      }
+
+      updateBalance(balance - bet);
+      const roll = Number((Math.random() * 100).toFixed(2));
+
+      if (roll <= chance) {
+        const win = Math.round(bet * mult);
+        updateBalance(balance + win);
+        resEl.style.color = 'var(--green)';
+        resEl.textContent = `Выпало ${roll} (нужно ≤ ${chance}) — Победа +${win} 🪙`;
+        tg?.HapticFeedback?.notificationOccurred('success');
+      } else {
+        resEl.style.color = 'var(--red)';
+        resEl.textContent = `Выпало ${roll} (нужно ≤ ${chance}) — Проигрыш`;
+        tg?.HapticFeedback?.notificationOccurred('error');
+      }
+    }
+
+    updateBalance(balance);
+    renderHistory();
+  </script>
+</body>
+</html>
